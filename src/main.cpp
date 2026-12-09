@@ -1,12 +1,14 @@
 #ifdef __APPLE__
 #define GL_SILENCE_DEPRECATION
 #include <GLFW/glfw3.h>
+#include <shader.h>
 #else
     #error "This project is desgined for apple architectures only: __APPLE__ must be defined"
 #endif
-
-
 #include <iostream>
+
+#define V_SHAD_PATH "../data/shader/vert1.vs"
+#define F_SHAD_PATH "../data/shader/frag1.fs"
 
 const float verticies[] = {
      0.5f, -0.5f, 0.0f,
@@ -14,18 +16,18 @@ const float verticies[] = {
     -0.5f, -0.5f, 0.0f
 };
 
-const char *vertex_shader_src = "#version 330 core\n"
-    "layout (location = 0) in vec3 aPos;\n"
-    "void main() {\n"
-    "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
-    "}\0";
+// const char *vertex_shader_src = "#version 330 core\n"
+//     "layout (location = 0) in vec3 aPos;\n"
+//     "void main() {\n"
+//     "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+//     "}\0";
 
-const char *frag_shader_src = ""
-    "#version 330 core\n"
-    "out vec4 FragColor;\n"
-    "void main() {\n"
-    "   FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
-    "}\0";
+// const char *frag_shader_src = ""
+//     "#version 330 core\n"
+//     "out vec4 FragColor;\n"
+//     "void main() {\n"
+//     "   FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
+//     "}\0";
 
 static float red_channel = 0.0f;
 
@@ -74,46 +76,9 @@ int main(int argc, char **argv) {
     std::cout << "Renderer: " << renderer << std::endl;
     std::cout << "OpenGL Version Supported: " << version << std::endl;
 
-    GLuint VBO, VAO, VertexShader, FragmentShader, ShaderProgram;
+    Shader myShader(V_SHAD_PATH, F_SHAD_PATH);
 
-    VertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(VertexShader, 1, &vertex_shader_src, NULL);
-    glCompileShader(VertexShader);
-
-    int success;
-    char errorLog[512];
-    glGetShaderiv(VertexShader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        glGetShaderInfoLog(VertexShader, 512, NULL, errorLog);
-        std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << errorLog << std::endl;
-        glfwTerminate(); return -1;
-    }
-
-    FragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(FragmentShader, 1, &frag_shader_src, NULL);
-    glCompileShader(FragmentShader);
-
-    glGetShaderiv(FragmentShader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        glGetShaderInfoLog(FragmentShader, 512, NULL, errorLog);
-        std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED\n" << errorLog << std::endl;
-        glfwTerminate(); return -1;
-    }
-
-    ShaderProgram = glCreateProgram();
-    glAttachShader(ShaderProgram, VertexShader);
-    glAttachShader(ShaderProgram, FragmentShader);
-    glLinkProgram(ShaderProgram);
-
-    glGetProgramiv(ShaderProgram, GL_LINK_STATUS, &success);
-    if (!success) {
-        glGetProgramInfoLog(ShaderProgram, 512, NULL, errorLog);
-        std::cout << "ERROR::PROGRAM::LINKING_FAILED\n" << errorLog << std::endl;
-        glfwTerminate(); return -1;
-    }
-
-    glDeleteShader(VertexShader);
-    glDeleteShader(FragmentShader);
+    GLuint VBO, VAO;
 
     glGenBuffers(1, &VBO);
 
@@ -125,7 +90,7 @@ int main(int argc, char **argv) {
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
         glEnableVertexAttribArray(0);
 
-        glUseProgram(ShaderProgram);
+        myShader.use();        
         glDrawArrays(GL_TRIANGLES, 0, 3);
 
         glfwSwapBuffers(window);

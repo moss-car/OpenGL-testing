@@ -1,5 +1,6 @@
 #ifdef __APPLE__
 #define GL_SILENCE_DEPRECATION
+#include <OpenGL/gl3.h>
 #include <GLFW/glfw3.h>
 #include <shader.h>
 #else
@@ -12,24 +13,9 @@
 
 const float verticies[] = {
      0.5f, -0.5f, 0.0f,
-     0.0f,  0.5f, 0.0f,
+     0.5f,  0.5f, 0.0f,
     -0.5f, -0.5f, 0.0f
 };
-
-// const char *vertex_shader_src = "#version 330 core\n"
-//     "layout (location = 0) in vec3 aPos;\n"
-//     "void main() {\n"
-//     "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
-//     "}\0";
-
-// const char *frag_shader_src = ""
-//     "#version 330 core\n"
-//     "out vec4 FragColor;\n"
-//     "void main() {\n"
-//     "   FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
-//     "}\0";
-
-static float red_channel = 0.0f;
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
     glViewport(0, 0, width, height);
@@ -38,13 +24,6 @@ void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
 void process_input(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, GLFW_TRUE);
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS) {
-        red_channel += 0.001f;
-        if (red_channel > 1.0f) red_channel = 0.0f;
-        glClearColor(red_channel, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
     }
 }
 
@@ -66,8 +45,10 @@ int main(int argc, char **argv) {
         return -1;
     }
 
+    int sWidth, sHeight;
     glfwMakeContextCurrent(window);
-    glViewport(0, 0, 800, 600);
+    glfwGetFramebufferSize(window, &sWidth, &sHeight);
+    glViewport(0, 0, sWidth, sHeight);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     const GLubyte *renderer = glGetString(GL_RENDERER);
@@ -79,19 +60,29 @@ int main(int argc, char **argv) {
     Shader myShader(V_SHAD_PATH, F_SHAD_PATH);
 
     GLuint VBO, VAO;
-
+    glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
 
+    glBindVertexArray(VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(verticies), verticies, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(0);
+
+    glBindVertexArray(0);
+
+
     while(!glfwWindowShouldClose(window)) {
-        // process_input(window);
-        glBindBuffer(GL_ARRAY_BUFFER, VBO);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(verticies), verticies, GL_STATIC_DRAW);
-
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
-        glEnableVertexAttribArray(0);
-
+        process_input(window);
+        glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        
+        glBindVertexArray(VAO);
         myShader.use();        
         glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindVertexArray(0);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

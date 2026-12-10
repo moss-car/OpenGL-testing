@@ -1,10 +1,14 @@
 #version 330 core
 
 layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 vertex_color;
+layout (location = 1) in vec3 vecColor;
+
+uniform float ofs;
+
 out vec3 color;
 
 void main() {
-    color = vertex_color;
-    gl_Position = vec4(aPos, 1.0f);
+    vec3 npos = vec3(aPos.x + ofs, aPos.y, aPos.z);
+    color = vecColor;
+    gl_Position = vec4(npos, 1.0f);
 }

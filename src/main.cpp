@@ -102,7 +102,10 @@ int main(int argc, char **argv) {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glBindVertexArray(VAO);
+        int uniformLocation = glGetUniformLocation(myShader->ID, "ofs");
         myShader->use();
+        glUniform1f(uniformLocation, 0.0f);
+
         glDrawArrays(GL_TRIANGLES, 0, 3);
         glBindVertexArray(0);
 

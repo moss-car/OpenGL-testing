@@ -7,14 +7,23 @@
     #error "This project is desgined for apple architectures only: __APPLE__ must be defined"
 #endif
 #include <iostream>
+#include <stdexcept>
+#include <memory>
 
 #define V_SHAD_PATH "../data/shader/vert1.vs"
 #define F_SHAD_PATH "../data/shader/frag1.fs"
+#define RENDER_MODE GL_FILL
 
 const float verticies[] = {
+    -0.5f, -0.5f, 0.0f,
+     0.0f,  0.5f, 0.0f,
      0.5f, -0.5f, 0.0f,
-     0.5f,  0.5f, 0.0f,
-    -0.5f, -0.5f, 0.0f
+};
+
+const float colors[] = {
+    1.0f, 0.0f, 0.0f,
+    0.0f, 1.0f, 0.0f,
+    0.0f, 0.0f, 1.0f,
 };
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
@@ -27,10 +36,10 @@ void process_input(GLFWwindow *window) {
     }
 }
 
-int main(int argc, char **argv) {
+GLFWwindow *windowSetup() {
     if (!glfwInit()) {
         std::cerr << "Failed to initialise glfw\n";
-        return -1;
+        return NULL;
     }
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -42,7 +51,7 @@ int main(int argc, char **argv) {
     if (!window) {
         std::cout << "Failed to create window\n";
         glfwTerminate();
-        return -1;
+        return NULL;
     }
 
     int sWidth, sHeight;
@@ -50,37 +59,59 @@ int main(int argc, char **argv) {
     glfwGetFramebufferSize(window, &sWidth, &sHeight);
     glViewport(0, 0, sWidth, sHeight);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    return window;
+}
+
+int main(int argc, char **argv) {
+
+    GLFWwindow *window = windowSetup(); 
+    if (!window) return -1;
 
     const GLubyte *renderer = glGetString(GL_RENDERER);
     const GLubyte *version = glGetString(GL_VERSION);
 
     std::cout << "Renderer: " << renderer << std::endl;
     std::cout << "OpenGL Version Supported: " << version << std::endl;
+    
+    std::unique_ptr<Shader> myShader;
 
-    Shader myShader(V_SHAD_PATH, F_SHAD_PATH);
+    try {
+        myShader = std::make_unique<Shader>(V_SHAD_PATH, F_SHAD_PATH);
+    } catch (const std::exception &e){
+        std::cerr << "Error: " << e.what() << std::endl;
+        return -1;
+    }
 
-    GLuint VBO, VAO;
+    GLuint VBO_P, VBO_C, VAO;
     glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
+    glGenBuffers(1, &VBO_P);
+    glGenBuffers(1, &VBO_C);
 
     glBindVertexArray(VAO);
 
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO_P);
     glBufferData(GL_ARRAY_BUFFER, sizeof(verticies), verticies, GL_STATIC_DRAW);
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
     glEnableVertexAttribArray(0);
 
+    glBindBuffer(GL_ARRAY_BUFFER, VBO_C);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(colors), colors, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(1);
+
     glBindVertexArray(0);
 
+    glPolygonMode(GL_FRONT_AND_BACK, RENDER_MODE);
+    glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
 
     while(!glfwWindowShouldClose(window)) {
         process_input(window);
-        glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
         glBindVertexArray(VAO);
-        myShader.use();        
+        myShader->use();
         glDrawArrays(GL_TRIANGLES, 0, 3);
         glBindVertexArray(0);
 

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <stdexcept>
 
 class Shader {
 public:
@@ -44,7 +45,7 @@ public:
         if (!success) {
             glGetShaderInfoLog(vertex, 512, NULL, error_log);
             std::cerr << "ERROR::SHADER::VERTEX::COMPILE_FAILED\n" << error_log << std::endl;
-            return; //how to fail to create an object cpp?
+            throw std::runtime_error("Create shader failed");
         }
 
         fragment = glCreateShader(GL_FRAGMENT_SHADER);
@@ -56,7 +57,7 @@ public:
             glGetShaderInfoLog(fragment, 512, NULL, error_log);
             std::cerr << "ERROR::SHADER::FRAGMENT::COMPILE_FAILED\n" << error_log << std::endl;
             glDeleteShader(vertex);
-            return;
+            throw std::runtime_error("Create shader failed");
         }
 
         ID = glCreateProgram();
@@ -69,7 +70,7 @@ public:
             glGetShaderInfoLog(ID, 512, NULL, error_log);
             std::cerr << "ERROR::PROGRAM::LINKING_FAILED\n" << error_log << std::endl;
             glDeleteShader(vertex); glDeleteShader(fragment);
-            return;
+            throw std::runtime_error("Create shader failed");
         }
 
         glDeleteShader(vertex); glDeleteShader(fragment);

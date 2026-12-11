@@ -1,14 +1,15 @@
 #ifdef __APPLE__
 #define GL_SILENCE_DEPRECATION
-#include <OpenGL/gl3.h>
-#include <GLFW/glfw3.h>
-#include <shader.h>
-#else
-    #error "This project is desgined for apple architectures only: __APPLE__ must be defined"
 #endif
 #include <iostream>
 #include <stdexcept>
 #include <memory>
+#include <OpenGL/gl3.h>
+#include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <shader.h>
 
 #define V_SHAD_PATH "../data/shader/vert1.vs"
 #define F_SHAD_PATH "../data/shader/frag1.fs"
@@ -16,7 +17,10 @@
 
 const float verticies[] = {
     -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f,
-     0.0f,  0.5f, 0.0f, 0.0f, 1.0f, 0.0f,
+    -0.5f,  0.5f, 0.0f, 0.0f, 1.0f, 0.0f,
+     0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f,
+     0.5f,  0.5f, 0.0f, 1.0f, 0.0f, 0.0f,
+    -0.5f,  0.5f, 0.0f, 0.0f, 1.0f, 0.0f,
      0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f,
 };
 
@@ -41,7 +45,7 @@ GLFWwindow *windowSetup() {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 
-    GLFWwindow *window = glfwCreateWindow(800, 600, "TestWindow_GL", NULL, NULL);
+    GLFWwindow *window = glfwCreateWindow(800, 800, "TestWindow_GL", NULL, NULL);
     if (!window) {
         std::cout << "Failed to create window\n";
         glfwTerminate();
@@ -103,10 +107,25 @@ int main(int argc, char **argv) {
 
         glBindVertexArray(VAO);
         int uniformLocation = glGetUniformLocation(myShader->ID, "ofs");
+        int transMatrixLoc = glGetUniformLocation(myShader->ID, "trans");
+
+        glm::mat4 trans = glm::mat4(1.0f);
+        trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0.0f));
+        trans = glm::rotate(trans, (float) glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+
         myShader->use();
         glUniform1f(uniformLocation, 0.0f);
+        glUniformMatrix4fv(transMatrixLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
         glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        trans = glm::mat4(1.0f);
+        trans = glm::translate(trans, glm::vec3(-0.5f, 0.5f, 0.0f));
+        trans = glm::scale(trans, glm::vec3(sin(glfwGetTime())));
+        glUniformMatrix4fv(transMatrixLoc, 1, GL_FALSE, glm::value_ptr(trans));
+
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
         glBindVertexArray(0);
 
         glfwSwapBuffers(window);

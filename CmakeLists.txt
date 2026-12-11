@@ -6,11 +6,18 @@ add_executable(terraview src/main.cpp)
 
 target_compile_features(terraview PRIVATE cxx_std_20)
 target_compile_options(terraview PRIVATE -Wall -Wextra)
-target_include_directories(terraview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_include_directories(terraview PRIVATE 
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    /opt/homebrew/Cellar/glm/1.0.3/include
+)
 
 find_package(glfw3 3.4 REQUIRED)
 find_package(OpenGL REQUIRED)
 target_link_libraries(terraview PRIVATE 
     glfw
     OpenGL::GL
+)
+
+target_precompile_headers(terraview PRIVATE
+    <glm/glm.hpp>
 )

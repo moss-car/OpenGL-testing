@@ -74,9 +74,6 @@ public:
         }
 
         glDeleteShader(vertex); glDeleteShader(fragment);
-
-
-
     }
 
     ~Shader() {
@@ -87,7 +84,22 @@ public:
         glUseProgram(ID);
     }
 
-    void setUniform(const std::string &name, bool value) const;
-    void setUniform(const std::string &name, int value) const;
-    void setUniform(const std::string &name, float value) const;
+    template <typename T>
+    void set(const std::string &name, const T &value) {
+        GLint location = glGetUniformLocation(ID, name.c_str());
+        setUniform(location, value);
+    }
+
+private:
+    void setUniform(GLint location, glm::vec3 value) {
+        glUniform3fv(location, 1, glm::value_ptr(value));
+    }
+
+    void setUniform(GLint location, glm::mat4 value) {
+        glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
+    }
+
+    void setUniform(GLint location, float value) {
+        glUniform1f(location, value);
+    }
 };

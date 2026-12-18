@@ -6,7 +6,6 @@
 class InteractiveCamera
 {
 private:
-    glm::vec3 camPos;
     float pitch, yaw;
     glm::vec3 camUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
@@ -20,7 +19,38 @@ private:
 
     
 public:
+    glm::vec3 camPos;
     float fov = 45.0f;
+
+    glm::mat4 lookAt(glm::vec3 eye, glm::vec3 target, glm::vec3 up) {
+        glm::vec3 forward = glm::normalize(target - eye);
+        glm::vec3 right   = glm::normalize(glm::cross(forward, up));
+        glm::vec3 camUp   = glm::cross(right, forward);
+
+        glm::mat4 view(1.0f);
+
+        // Rotation
+        view[0][0] = right.x;
+        view[1][0] = right.y;
+        view[2][0] = right.z;
+
+        view[0][1] = camUp.x;
+        view[1][1] = camUp.y;
+        view[2][1] = camUp.z;
+
+        view[0][2] = -forward.x;
+        view[1][2] = -forward.y;
+        view[2][2] = -forward.z;
+
+        glm::mat4 trans(1.0f);
+
+        // Translation
+        trans[3][0] = -eye.x;
+        trans[3][1] = -eye.y;
+        trans[3][2] =  -eye.z;
+
+        return view * trans;
+    }
 
     // InteractiveCamera(glm::vec3 pos, float pitch, float yaw) : 
     //     camPos(pos), pitch(pitch), yaw(yaw) {};
@@ -30,7 +60,7 @@ public:
     glm::mat4 getViewMat() {
         glm::vec3 camDir = getCamDir();
 
-        return glm::lookAt(camPos, camDir + camPos, camUp);
+        return lookAt(camPos, camDir + camPos, camUp);
     }
 
     void processCursor(float x_ofs, float y_ofs) {

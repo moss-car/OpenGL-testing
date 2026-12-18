@@ -16,6 +16,7 @@
 #define V_SHAD_PATH "../data/shader/vert1.vs"
 #define F_SHAD_PATH "../data/shader/frag1.fs"
 #define L_SHAD_PATH "../data/shader/light.fs"
+#define LV_SHAD_PATH "../data/shader/light.vs"
 #define RENDER_MODE GL_FILL
 
 float vertices[] = {
@@ -66,7 +67,7 @@ static float aspect = 800.0f / 600.0f;
 static float saved_cursor_x = -1, saved_cursor_y = -1;
 static float prev_time;
 
-InteractiveCamera camera = InteractiveCamera(glm::vec3(0.0f, 0.5f, 3.0f));
+InteractiveCamera camera = InteractiveCamera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
     glViewport(0, 0, width, height);
@@ -147,7 +148,7 @@ int main(int argc, char **argv) {
 
     try {
         cubeShader = std::make_unique<Shader>(V_SHAD_PATH, F_SHAD_PATH);
-        lightShader = std::make_unique<Shader>(V_SHAD_PATH, L_SHAD_PATH);
+        lightShader = std::make_unique<Shader>(LV_SHAD_PATH, L_SHAD_PATH);
     } catch (const std::exception &e){
         std::cerr << "Error: " << e.what() << std::endl;
         return -1;
@@ -198,9 +199,9 @@ int main(int argc, char **argv) {
         glm::mat4 proj = glm::perspective(glm::radians(camera.fov), aspect, 0.5f, 100.0f);
 
         //lighting rendering
-        float lightx = (float) sin(glfwGetTime());
-        float lightz = (float) cos(glfwGetTime());
-        glm::vec3 lightPos(3 * lightx, 2.0f, 3 * lightz);
+        glm::vec3 lightColor_0(0.9f, 0.6f, 0.9f), lightColor_1(0.9f, 0.9f, 0.6f);
+        glm::vec3 lightPos(3 * sin(time), 0.0f, 3 * cos(time));
+        glm::vec3 light2Pos(3 * cos(time), 3 * sin(time), 0.0f);
         glm::mat4 model(1.0f);
         model = glm::translate(model, lightPos);
         glBindVertexArray(light_VAO);
@@ -208,7 +209,13 @@ int main(int argc, char **argv) {
         lightShader->set("model", model);
         lightShader->set("view", view);
         lightShader->set("proj", proj);
+        lightShader->set("color", lightColor_0);
 
+        glDrawArrays(GL_TRIANGLES, 0, 36);
+
+        model = glm::translate(glm::mat4(1.0f), light2Pos);
+        lightShader->set("model", model);
+        lightShader->set("color", lightColor_1);
         glDrawArrays(GL_TRIANGLES, 0, 36);
 
         //cube rendering
@@ -219,10 +226,11 @@ int main(int argc, char **argv) {
         cubeShader->set("model", model);
         cubeShader->set("view", view);
         cubeShader->set("proj", proj);
-        cubeShader->set("light_source", lightPos);
-        cubeShader->set("cam_pos", camera.camPos);
-        cubeShader->set("base_color", glm::vec3(0.8f, 0.8f, 1.0f));
-        cubeShader->set("light_color", glm::vec3(1.0f, 0.7f, 1.0f));
+        cubeShader->set("base", glm::vec3(0.8f, 0.8f, 1.0f));
+        cubeShader->set("ls_0", lightPos);
+        cubeShader->set("lc_0", lightColor_0);
+        cubeShader->set("ls_1", light2Pos);
+        cubeShader->set("lc_1", lightColor_1);
 
         glDrawArrays(GL_TRIANGLES, 0, 36);
 
